@@ -1,17 +1,11 @@
 import { io, type Socket } from "socket.io-client";
 import readline from "readline";
-import * as process from "node:process";
-
-console.log("Hello CLI tool!");
+import process from "process";
 
 const socket: Socket & { users?: Array<Record<string, string | boolean>> } = io(
   "http://localhost:3000",
   { autoConnect: false },
 );
-
-socket.on("connect", () => {
-  // console.log("connected to server");
-});
 
 socket.on(
   "users",
@@ -29,10 +23,6 @@ socket.on(
   },
 );
 
-// socket.onAny((event, ...args) => {
-//   console.log(event, args);
-// });
-
 const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
@@ -42,6 +32,7 @@ function prompt() {
   rl.question("> ", (answer) => {
     if (answer === "exit") {
       rl.close();
+      console.log(answer);
       process.exit(0);
     } else {
       console.log(answer);
@@ -50,11 +41,28 @@ function prompt() {
   });
 }
 
+function selectPeer() {
+  rl.question("Enter a name to connect.\n> ", (answer) => {
+    const selected = socket.users?.filter(
+      ({ username }) => username === answer,
+    );
+
+    if (!selected) {
+      console.log("Invalid username.");
+      selectPeer();
+    }
+
+    console.log("Welcome to your peering relationship!");
+    prompt();
+  });
+}
+
 function peerConnect() {
   rl.question("Would you like to connect? (y/n)\n> ", (answer) => {
     if (answer.toLowerCase() === "y") {
       console.log("Available connections:");
       console.log(socket.users?.map(({ username }) => username).join("\n"));
+      selectPeer();
     } else if (answer.toLowerCase() === "n") {
       console.log("Available for peer connections.");
     } else {
@@ -69,8 +77,6 @@ rl.question("Choose a username > ", (username) => {
   socket.connect();
 
   peerConnect();
-
-  prompt();
 });
 
 export default io;
