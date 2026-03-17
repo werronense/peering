@@ -2,26 +2,32 @@ import { io, type Socket } from "socket.io-client";
 import readline from "readline";
 import process from "process";
 
-const socket: Socket & { users?: Array<Record<string, string | boolean>> } = io(
-  "http://localhost:3000",
-  { autoConnect: false },
-);
+type User = {
+  userID: string;
+  username: string;
+  self?: boolean;
+};
 
-socket.on(
-  "users",
-  (users: Array<{ userId: string; username: string; self?: boolean }>) => {
-    users.forEach((user) => {
-      user.self = user.userId === socket.id;
-    });
+const socket: Socket & { users?: Array<User> } = io("http://localhost:3000", {
+  autoConnect: false,
+});
 
-    socket.users = users.sort((a, b) => {
-      if (a.self) return -1;
-      if (b.self) return 1;
-      if (a.username < b.username) return -1;
-      return a.username > b.username ? 1 : 0;
-    });
-  },
-);
+socket.on("users", (users: Array<User>) => {
+  users.forEach((user) => {
+    user.self = user.userID === socket.id;
+  });
+
+  socket.users = users.sort((a, b) => {
+    if (a.self) return -1;
+    if (b.self) return 1;
+    if (a.username < b.username) return -1;
+    return a.username > b.username ? 1 : 0;
+  });
+});
+
+socket.on("peer connection", (message) => {
+  console.log(message);
+});
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -43,17 +49,18 @@ function prompt() {
 
 function selectPeer() {
   rl.question("Enter a name to connect.\n> ", (answer) => {
-    const selected = socket.users?.filter(
-      ({ username }) => username === answer,
-    );
+    const selected = socket.users?.find(({ username }) => username === answer);
 
     if (!selected) {
       console.log("Invalid username.");
       selectPeer();
-    }
+    } else {
+      const message = "Welcome to your peering relationship!";
+      console.log(message);
+      socket.emit("peer connection", { message, to: selected.userID });
 
-    console.log("Welcome to your peering relationship!");
-    prompt();
+      prompt();
+    }
   });
 }
 

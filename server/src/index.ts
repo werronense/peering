@@ -25,6 +25,8 @@ const io = new Server(server as HTTPServer);
 io.on("connection", (socket: CustomSocket) => {
   console.log(`${socket.id} connected`);
 
+  socket.join(socket.id);
+
   const users = [];
 
   for (let [id, socket] of io.of("/").sockets as Map<string, CustomSocket>) {
@@ -34,6 +36,10 @@ io.on("connection", (socket: CustomSocket) => {
     });
   }
   socket.emit("users", users);
+
+  socket.on("peer connection", ({ message, to }) => {
+    socket.to(to).emit("peer connection", message);
+  });
 });
 
 io.use((socket: CustomSocket & { username?: string }, next) => {
