@@ -1,5 +1,7 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import { Server } from "socket.io";
+import type { Server as HTTPServer } from "http";
 
 const app = new Hono();
 
@@ -16,6 +18,12 @@ const server = serve(
     console.log(`Server is running on http://localhost:${info.port}`);
   },
 );
+
+const io = new Server(server as HTTPServer);
+
+io.on("connection", (socket) => {
+  console.log(`${socket.id} connected`);
+});
 
 process.on("SIGINT", () => {
   server.close();
