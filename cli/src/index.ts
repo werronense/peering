@@ -19,12 +19,12 @@ socket.on("users", (users: Array<User>) => {
     user.self = user.userID === socket.id;
   });
 
-  socket.users = users.sort((a, b) => {
-    if (a.self) return -1;
-    if (b.self) return 1;
-    if (a.username < b.username) return -1;
-    return a.username > b.username ? 1 : 0;
-  });
+  socket.users = users
+    .filter(({ self }) => !self)
+    .sort((a, b) => {
+      if (a.username < b.username) return -1;
+      return a.username > b.username ? 1 : 0;
+    });
 });
 
 socket.on("peer connection", ({ message, amount }) => {
