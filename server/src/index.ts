@@ -37,8 +37,8 @@ io.on("connection", (socket: CustomSocket) => {
   }
   socket.emit("users", users);
 
-  socket.on("peer connection", ({ message, to }) => {
-    socket.to(to).emit("peer connection", message);
+  socket.on("peer connection", ({ message, amount, to }) => {
+    socket.to(to).emit("peer connection", { message, amount });
   });
 });
 

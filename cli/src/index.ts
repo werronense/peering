@@ -2,6 +2,8 @@ import { io, type Socket } from "socket.io-client";
 import readline from "readline";
 import process from "process";
 
+let balance = 0;
+
 type User = {
   userID: string;
   username: string;
@@ -25,8 +27,10 @@ socket.on("users", (users: Array<User>) => {
   });
 });
 
-socket.on("peer connection", (message) => {
+socket.on("peer connection", ({ message, amount }) => {
   console.log(message);
+  balance = amount;
+  prompt({});
 });
 
 const rl = readline.createInterface({
@@ -34,19 +38,38 @@ const rl = readline.createInterface({
   output: process.stdout,
 });
 
-function prompt(balance: number = 0) {
+function prompt({ userID }: { userID?: string | undefined }) {
   rl.question("> ", (answer) => {
-    switch (answer) {
-      case "exit":
-        rl.close();
-        console.log("Goodbye.");
-        return process.exit(0);
-      case "balance":
-        console.log(balance);
-        return prompt();
-      default:
-        console.log(`${answer} is not a valid command.`);
-        prompt();
+    if (answer === "exit") {
+      rl.close();
+      console.log("Goodbye.");
+      process.exit(0);
+    } else if (answer === "balance") {
+      console.log(balance);
+      prompt({ userID });
+    } else if (answer.startsWith("pay ")) {
+      const amount = Number(answer.split(" ")[1]);
+
+      if (!userID) {
+        console.log("No peer connection.");
+        prompt({});
+      } else if (Number.isNaN(amount)) {
+        console.log("Enter a valid number with 'pay'");
+        prompt({ userID });
+      } else {
+        socket.emit("peer connection", {
+          message: `You were paid ${amount}!`,
+          amount,
+          to: userID,
+        });
+        console.log("Sent");
+        balance -= amount;
+        prompt({ userID });
+      }
+    } else {
+      console.log(answer.split(" ")[0]);
+      console.log(`${answer} is not a valid command.`);
+      prompt({ userID });
     }
   });
 }
@@ -63,7 +86,7 @@ function selectPeer() {
       console.log(message);
       socket.emit("peer connection", { message, to: selected.userID });
 
-      prompt();
+      prompt({ userID: selected.userID });
     }
   });
 }
@@ -76,7 +99,7 @@ function peerConnect() {
       selectPeer();
     } else if (answer.toLowerCase() === "n") {
       console.log("Available for peer connections.");
-      prompt();
+      prompt({});
     } else {
       console.log("Chose a valid response.");
       peerConnect();
