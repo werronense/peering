@@ -34,15 +34,19 @@ const rl = readline.createInterface({
   output: process.stdout,
 });
 
-function prompt() {
+function prompt(balance: number = 0) {
   rl.question("> ", (answer) => {
-    if (answer === "exit") {
-      rl.close();
-      console.log("Goodbye.");
-      process.exit(0);
-    } else {
-      console.log(answer);
-      prompt();
+    switch (answer) {
+      case "exit":
+        rl.close();
+        console.log("Goodbye.");
+        return process.exit(0);
+      case "balance":
+        console.log(balance);
+        return prompt();
+      default:
+        console.log(`${answer} is not a valid command.`);
+        prompt();
     }
   });
 }
