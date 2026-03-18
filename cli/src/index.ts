@@ -38,7 +38,7 @@ function prompt() {
   rl.question("> ", (answer) => {
     if (answer === "exit") {
       rl.close();
-      console.log(answer);
+      console.log("Goodbye.");
       process.exit(0);
     } else {
       console.log(answer);
@@ -72,6 +72,7 @@ function peerConnect() {
       selectPeer();
     } else if (answer.toLowerCase() === "n") {
       console.log("Available for peer connections.");
+      prompt();
     } else {
       console.log("Chose a valid response.");
       peerConnect();
