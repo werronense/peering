@@ -29,7 +29,7 @@ socket.on("users", (users: Array<User>) => {
 
 socket.on("peer connection", ({ message, amount }) => {
   console.log(message);
-  balance = amount;
+  if (amount) balance += amount;
   prompt({});
 });
 
